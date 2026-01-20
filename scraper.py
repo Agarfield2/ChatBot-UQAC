@@ -15,7 +15,7 @@ from db import init_db, upsert_document, document_exist_same_hash
 BASE = "https://www.uqac.ca/mgestion/"
 ALLOWED_NETLOC = "www.uqac.ca"
 
-# User-Agent : utile pour identifier ton bot côté serveur
+# User-Agent : utile pour identifier le bot côté serveur
 HEADERS = {"User-Agent": "UQAC-RAG-BOT/1.0"}
 SLEEP_SEC = 0.7  # politeness delay (évite de surcharger le site)
 
@@ -179,7 +179,8 @@ def crawl_and_store(start_url=BASE, max_urls=5000):
             time.sleep(SLEEP_SEC)
 
         except Exception:
-            # Pour debug, tu peux log l'URL + l'exception
+            # Pour debug, on log l'URL + l'exception
             continue
 
     print(f"Documents stockés/MAJ : {stored} | URLs vues : {len(seen)}")
+
