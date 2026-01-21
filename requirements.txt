@@ -1,0 +1,12 @@
+requests
+beautifulsoup4
+tqdm
+pypdf
+lxml
+chromadb
+sentence-transformers
+langchain
+langchain-community
+langchain-core
+gpt4all
+langchain-text-splitters
