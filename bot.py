@@ -1,7 +1,6 @@
 from typing import List
 from dataclasses import dataclass
 
-from langchain.memory import ConversationBufferMemory
 from langchain_core.documents import Document
 from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import HuggingFaceEmbeddings
@@ -25,10 +24,6 @@ class UQACBot:
             model=MODEL_PATH,
             max_tokens=512,
             temp=0.2
-        )
-
-        self.memory = ConversationBufferMemory(
-            return_messages=True
         )
 
     def retrieve(self, question: str) -> List[Document]:
@@ -59,7 +54,7 @@ Réponse:
         docs = self.retrieve(question)
         prompt = self.build_prompt(question, docs)
 
-        response = self.llm(prompt)
+        response = self.llm.invoke(prompt)
 
         sources = [
             doc.metadata.get("source", "inconnu")
