@@ -20,7 +20,8 @@ from typing import List
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 from langchain_community.vectorstores import Chroma
-from sentence_transformers import SentenceTransformer
+from langchain_huggingface import HuggingFaceEmbeddings
+
 
 
 # ---------- Configuration ----------
@@ -81,18 +82,17 @@ def build_chroma_index(docs: List[Document]) -> int:
     )
     chunks = splitter.split_documents(docs)
 
-    # Embeddings locaux (zéro coût API)
-    st = SentenceTransformer(EMB_MODEL)
-
-    def embed(texts: List[str]):
-        # normalize_embeddings=True améliore souvent la similarité cosinus
-        return st.encode(texts, normalize_embeddings=True).tolist()
+    embeddings = HuggingFaceEmbeddings(
+        model_name=EMB_MODEL,
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"normalize_embeddings": True},
+    )
 
     # Chroma persistant (si déjà existant, il va ajouter — à gérer la stratégie )
     vectordb = Chroma(
         collection_name=COLLECTION,
         persist_directory=PERSIST_DIR,
-        embedding_function=embed,
+        embedding_function=embeddings,
     )
 
     vectordb.add_documents(chunks)
