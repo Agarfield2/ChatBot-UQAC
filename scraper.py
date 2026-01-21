@@ -121,10 +121,7 @@ def crawl_and_store(start_url=BASE, max_urls=5000):
     seen = set()
     stored = 0
 
-    for _ in tqdm(range(max_urls), desc="Crawling"):
-        if not queue:
-            break
-
+    while queue and len(seen) < max_urls:
         url = queue.popleft()
         if url in seen:
             continue
@@ -157,24 +154,17 @@ def crawl_and_store(start_url=BASE, max_urls=5000):
             else:
                 title, body = extract_html_entry(r.content)
 
-                # Si pas de contenu pertinent, inutile de stocker
-                if not body.strip():
-                    # Mais on peut quand même explorer ses liens
-                    for link in get_links_from_html(r.content, url):
-                        if link not in seen:
-                            queue.append(link)
-                    time.sleep(SLEEP_SEC)
-                    continue
-
-                h = sha256_text(title + "\n" + body)
-                if not document_exist_same_hash(url, h):
-                    upsert_document(url, "html", title, body, h)
-                    stored += 1
-
-                # Enqueue des liens
+                # Enqueue des liens from the current page
                 for link in get_links_from_html(r.content, url):
                     if link not in seen:
                         queue.append(link)
+
+                # If the page has relevant content, store it
+                if body.strip():
+                    h = sha256_text(title + "\n" + body)
+                    if not document_exist_same_hash(url, h):
+                        upsert_document(url, "html", title, body, h)
+                        stored += 1
 
             time.sleep(SLEEP_SEC)
 
@@ -183,4 +173,11 @@ def crawl_and_store(start_url=BASE, max_urls=5000):
             continue
 
     print(f"Documents stockés/MAJ : {stored} | URLs vues : {len(seen)}")
+
+def main():
+    crawl_and_store()
+
+if __name__ == "__main__":
+    main()
+
 
