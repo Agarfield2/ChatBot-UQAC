@@ -7,6 +7,8 @@ uqac_rag_bot/
 ├── db.py               # Base de données SQLite (documents, chunks, mémoire)
 ├── indexer.py          # Chunking + embeddings locaux + indexation vectorielle
 ├── bot.py              # Chatbot (LangGraph, RAG, mémoire, citations des sources)
+├── prompts.py          # prompts système / templates
+├── config.py           # chemins, paramètres globaux
 ├── models/             # Modèle LLM local (GPT4All, format .gguf)
 ├── chroma_db/          # Base vectorielle persistée (ChromaDB)
 └── uqac.db             # Base SQLite persistée
