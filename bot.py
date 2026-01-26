@@ -8,6 +8,8 @@ from langchain_community.llms import GPT4All
 
 from config import CHROMA_DIR, MODEL_PATH, EMBEDDING_MODEL, TOP_K
 from prompts import SYSTEM_PROMPT
+from db import load_recent_memory, save_memory_turn
+
 
 class UQACBot:
     def __init__(self):
@@ -32,39 +34,67 @@ class UQACBot:
             k=TOP_K
         )
 
-    def build_prompt(self, question: str, docs: List[Document]) -> str:
+    def build_prompt(
+        self,
+        question: str,
+        docs: List[Document],
+        memory_turns: List[tuple]
+    ) -> str:
+
         context = "\n\n".join(
             f"[Source {i+1}] {doc.page_content}"
             for i, doc in enumerate(docs)
         )
 
+        memory_text = "\n".join(
+            f"Utilisateur: {q}\nAssistant: {a}"
+            for q, a in memory_turns
+        )
+
         return f"""
 {SYSTEM_PROMPT}
 
-Contexte:
+Historique récent (mémoire de conversation):
+{memory_text}
+
+Contexte (extraits du manuel):
 {context}
 
 Question:
 {question}
 
+Consignes:
+- Réponds uniquement avec les informations présentes dans le Contexte.
+- Si l'information n'est pas dans le Contexte, dis clairement que tu ne la trouves pas dans le manuel.
+- Termine par une section "Sources:" avec les URLs utilisées (ne rien inventer).
+
 Réponse:
 """
 
     def answer(self, question: str) -> dict:
+        # 1) Charger mémoire récente
+        memory_turns = load_recent_memory(k=6)
+
+        # 2) Récupération RAG
         docs = self.retrieve(question)
-        prompt = self.build_prompt(question, docs)
 
-        response = self.llm.invoke(prompt)
+        # 3) Construction du prompt
+        prompt = self.build_prompt(question, docs, memory_turns)
 
-        sources = [
-            doc.metadata.get("source", "inconnu")
-            for doc in docs
-        ]
+        # 4) Génération via LLM local
+        response = self.llm.invoke(prompt).strip()
+
+        # 5) Sauvegarde mémoire
+        save_memory_turn(question, response)
+
+        # 6) Sources
+        sources = [doc.metadata.get("source", "inconnu") for doc in docs]
 
         return {
-            "answer": response.strip(),
-            "sources": list(set(sources))
+            "answer": response,
+            "sources": list(dict.fromkeys(sources))
         }
+
 
 if __name__ == "__main__":
     bot = UQACBot()
