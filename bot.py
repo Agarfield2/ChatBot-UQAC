@@ -88,7 +88,8 @@ Réponse:
         save_memory_turn(question, response)
 
         # 6) Sources
-        sources = [doc.metadata.get("source", "inconnu") for doc in docs]
+        #sources = [doc.metadata.get("source", "inconnu") for doc in docs]
+        sources = [doc.metadata.get("source_url") or doc.metadata.get("source") or "inconnu" for doc in docs]
 
         return {
             "answer": response,
