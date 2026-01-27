@@ -109,7 +109,7 @@ def get_links_from_html(html: bytes, current_url: str):
             yield u
 
 
-def crawl_and_store(start_url=BASE, max_urls=5000):
+def crawl_and_store(start_url=BASE, max_urls=100): # Faible nombre d'url pour le test du scraping
     """
     Crawl BFS à partir de start_url, extrait HTML/PDF, et persiste dans SQLite.
     - HTML: stocke title + body (entry-header / entry-content)
