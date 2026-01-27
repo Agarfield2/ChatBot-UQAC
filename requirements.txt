@@ -5,8 +5,11 @@ pypdf
 lxml
 chromadb
 sentence-transformers
-langchain
-langchain-community
-langchain-core
+langchain>=1.2.7
+langchain-community>=0.4.1
+langchain-core>=1.2.7
+langchain-chroma
 gpt4all
 langchain-text-splitters
+streamlit
+huggingface-hub>=1.3.4
