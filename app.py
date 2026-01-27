@@ -1,6 +1,6 @@
 """
 Interface web Streamlit pour le ChatBot UQAC
-Style ChatGPT moderne avec gestion de la mémoire conversationnelle
+Design minimaliste et professionnel inspiré de Claude
 """
 
 import streamlit as st
@@ -11,55 +11,192 @@ st.set_page_config(
     page_title="ChatBot UQAC",
     page_icon="🎓",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
-# Style CSS personnalisé pour ressembler à ChatGPT
+# Style CSS professionnel inspiré de Claude
 st.markdown("""
 <style>
-    /* Style général */
+    /* Import de Google Fonts */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    
+    /* Reset et base */
+    * {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    
+    /* Background principal */
     .stApp {
-        background-color: #343541;
+        background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
     }
     
-    /* Cacher le menu hamburger et le footer */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    
-    /* Style pour les messages */
-    .stChatMessage {
-        background-color: #444654;
-        border-radius: 8px;
-        padding: 1rem;
-        margin: 0.5rem 0;
-    }
-    
-    /* Style pour la zone de saisie */
-    .stChatInputContainer {
-        background-color: #40414f;
-        border-radius: 8px;
-    }
-    
-    /* Titre */
-    h1 {
-        color: #ececf1;
+    /* Header custom */
+    .main-header {
         text-align: center;
-        padding: 1rem 0;
+        padding: 2rem 0 1.5rem 0;
+        background: white;
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 2rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
     
-    /* Sources */
-    .source-box {
-        background-color: #2d2d39;
-        border-left: 3px solid #10a37f;
-        padding: 10px;
-        margin: 10px 0;
-        border-radius: 5px;
-        font-size: 0.9em;
+    .main-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+    
+    .main-subtitle {
+        font-size: 0.95rem;
+        color: #6b7280;
+        margin-top: 0.5rem;
+        font-weight: 400;
+    }
+    
+    /* Messages utilisateur et assistant */
+    .stChatMessage {
+        background: transparent !important;
+        border: none !important;
+        padding: 1.5rem 0 !important;
+        display: flex !important;
+    }
+    
+    /* Message utilisateur - aligné à droite */
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
+        justify-content: flex-end !important;
+    }
+    
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) > div {
+        flex-direction: row-reverse !important;
+    }
+    
+    /* Message assistant - aligné à gauche */
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-assistant"]) {
+        justify-content: flex-start !important;
+    }
+    
+    [data-testid="stChatMessageContent"] {
+        background: white;
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        border: 1px solid #e5e7eb;
+        line-height: 1.7;
+        color: #1f2937;
+        max-width: 70%;
+        margin: 0 0.5rem;
+    }
+    
+    /* Message utilisateur - style différent */
+    [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"] {
+        background: #f0f4f8;
+        border-color: #d1d5db;
+        margin-right: 0;
+    }
+    
+    /* Zone de saisie */
+    .stChatInputContainer {
+        border-top: 1px solid #e5e7eb;
+        padding: 1.5rem 0;
+        background: white;
+    }
+    
+    .stChatInputContainer textarea {
+        border-radius: 12px !important;
+        border: 1.5px solid #d1d5db !important;
+        padding: 0.875rem 1rem !important;
+        font-size: 0.95rem !important;
+        line-height: 1.5 !important;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        transition: all 0.2s ease;
+    }
+    
+    .stChatInputContainer textarea:focus {
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        outline: none !important;
+    }
+    
+    /* Expander pour les sources */
+    .streamlit-expanderHeader {
+        background: #f9fafb;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        padding: 0.75rem 1rem;
+        font-weight: 500;
+        color: #374151;
+        font-size: 0.9rem;
+    }
+    
+    .streamlit-expanderContent {
+        background: #fefefe;
+        border: 1px solid #e5e7eb;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+        padding: 1rem;
+    }
+    
+    /* Liens */
+    a {
+        color: #3b82f6;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+    
+    a:hover {
+        color: #2563eb;
+        text-decoration: underline;
     }
     
     /* Sidebar */
-    .css-1d391kg {
-        background-color: #202123;
+    [data-testid="stSidebar"] {
+        background: white;
+        border-right: 1px solid #e5e7eb;
+    }
+    
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+        color: #374151;
+    }
+    
+    /* Boutons */
+    .stButton button {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: 1px solid #d1d5db;
+        background: white;
+        color: #374151;
+    }
+    
+    .stButton button:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+    
+    /* Messages d'info/erreur */
+    .stAlert {
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    
+    /* Cacher éléments Streamlit par défaut */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+    
+    /* Spinner */
+    .stSpinner > div {
+        border-top-color: #3b82f6 !important;
+    }
+    
+    /* Metrics dans sidebar */
+    [data-testid="stMetricValue"] {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1f2937;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -69,7 +206,7 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 if "bot" not in st.session_state:
-    with st.spinner("🔄 Chargement du modèle et de la base de données..."):
+    with st.spinner("Chargement du modèle..."):
         try:
             st.session_state.bot = UQACBot()
             st.session_state.bot_loaded = True
@@ -77,71 +214,56 @@ if "bot" not in st.session_state:
             st.session_state.bot_loaded = False
             st.session_state.error_message = str(e)
 
-# Sidebar
+# Sidebar minimaliste
 with st.sidebar:
-    st.title("🎓 ChatBot UQAC")
+    st.markdown("### ChatBot UQAC")
+    st.markdown("Assistant basé sur le Manuel de gestion")
     st.markdown("---")
     
-    st.markdown("""
-    ### À propos
-    Assistant intelligent basé sur le **Manuel de gestion de l'UQAC**.
-    
-    Posez vos questions sur :
-    - Les politiques institutionnelles
-    - Les règlements
-    - Les procédures administratives
-    - Et bien plus !
-    """)
-    
-    st.markdown("---")
-    
-    # Statistiques
     if st.session_state.messages:
-        st.metric("Messages échangés", len(st.session_state.messages))
+        st.metric("Messages", len(st.session_state.messages))
     
     st.markdown("---")
     
-    # Bouton pour effacer la conversation
-    if st.button("🗑️ Nouvelle conversation", use_container_width=True):
+    if st.button("Nouvelle conversation", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
     
     st.markdown("---")
-    st.caption("Projet - Atelier 2")
-    st.caption("UQAC 2026")
+    st.caption("UQAC - 2026")
 
-# Header principal
-st.title("💬 ChatBot UQAC")
-st.caption("🚀 Posez vos questions sur le manuel de gestion de l'UQAC")
+# Header principal propre
+st.markdown("""
+<div class="main-header">
+    <h1 class="main-title">ChatBot UQAC</h1>
+    <p class="main-subtitle">Assistant intelligent basé sur le Manuel de gestion de l'université</p>
+</div>
+""", unsafe_allow_html=True)
 
 # Vérification si le bot est chargé
 if not st.session_state.get("bot_loaded", False):
     st.error(f"""
-    ❌ **Impossible de charger le bot**
+    **Impossible de charger le bot**
     
-    Erreur : {st.session_state.get('error_message', 'Erreur inconnue')}
+    {st.session_state.get('error_message', 'Erreur inconnue')}
     
-    **Vérifiez que :**
-    1. Le scraping a été effectué (`python scraper.py`)
-    2. L'indexation est terminée (`python indexer.py`)
-    3. Le modèle GPT4All est téléchargé dans `models/`
-    4. Le fichier `config.py` pointe vers le bon modèle
+    Vérifiez que le scraping et l'indexation ont été effectués.
     """)
     st.stop()
 
 # Affichage de l'historique des messages
 for message in st.session_state.messages:
-    with st.chat_message(message["role"], avatar="👤" if message["role"] == "user" else "🤖"):
+    with st.chat_message(message["role"]):
         st.markdown(message["content"])
         
         # Afficher les sources si présentes
         if "sources" in message and message["sources"]:
-            with st.expander("📚 Sources", expanded=False):
+            with st.expander("Sources"):
                 for i, source in enumerate(message["sources"], 1):
                     if source != "inconnu":
-                        st.markdown(f"{i}. [{source}]({source})")
+                        st.markdown(f"**{i}.** [{source}]({source})")
                     else:
-                        st.markdown(f"{i}. Source inconnue")
+                        st.markdown(f"**{i}.** Source non disponible")
 
 # Zone de saisie
 if prompt := st.chat_input("Posez votre question sur le manuel de gestion..."):
@@ -152,12 +274,12 @@ if prompt := st.chat_input("Posez votre question sur le manuel de gestion..."):
     })
     
     # Afficher le message utilisateur
-    with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user"):
         st.markdown(prompt)
     
     # Générer la réponse
-    with st.chat_message("assistant", avatar="🤖"):
-        with st.spinner("🔍 Recherche dans le manuel de gestion..."):
+    with st.chat_message("assistant"):
+        with st.spinner("Recherche en cours..."):
             try:
                 # Appeler le bot
                 result = st.session_state.bot.answer(prompt)
@@ -167,12 +289,12 @@ if prompt := st.chat_input("Posez votre question sur le manuel de gestion..."):
                 
                 # Afficher les sources
                 if result["sources"]:
-                    with st.expander("📚 Sources", expanded=False):
+                    with st.expander("Sources"):
                         for i, source in enumerate(result["sources"], 1):
                             if source != "inconnu":
-                                st.markdown(f"{i}. [{source}]({source})")
+                                st.markdown(f"**{i}.** [{source}]({source})")
                             else:
-                                st.markdown(f"{i}. Source inconnue")
+                                st.markdown(f"**{i}.** Source non disponible")
                 
                 # Ajouter la réponse à l'historique
                 st.session_state.messages.append({
@@ -182,20 +304,15 @@ if prompt := st.chat_input("Posez votre question sur le manuel de gestion..."):
                 })
                 
             except Exception as e:
-                st.error(f"❌ Erreur lors de la génération de la réponse : {str(e)}")
+                st.error(f"Erreur lors de la génération : {str(e)}")
                 st.exception(e)
 
 # Message d'accueil si pas de messages
 if not st.session_state.messages:
     st.info("""
-    👋 **Bienvenue !**
+    **Bienvenue sur le ChatBot UQAC**
     
     Je suis votre assistant pour le Manuel de gestion de l'UQAC.
     
-    **Exemples de questions :**
-    - Quelle est la politique de planification stratégique ?
-    - Comment fonctionne le processus d'admission ?
-    - Quels sont les règlements concernant les étudiants ?
-    
-    Posez votre première question ci-dessous ! 👇
+    Posez votre première question ci-dessous pour commencer.
     """)
