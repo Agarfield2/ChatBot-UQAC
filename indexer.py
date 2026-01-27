@@ -15,35 +15,32 @@ Pré-requis:
 from __future__ import annotations
 
 import sqlite3
-from pathlib import Path
 from typing import List
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import HuggingFaceEmbeddings
+from pathlib import Path
 
-
-
-# ---------- Configuration ----------
-DB_PATH = Path("uqac.db")               # SQLite (persistée)
-PERSIST_DIR = "chroma_db"              # Chroma (persisté)
-COLLECTION = "uqac_mgestion"           # Nom de collection
-EMB_MODEL = "sentence-transformers/all-MiniLM-L6-v2"  # embeddings locaux (rapide)
+from config import DB_PATH, PERSIST_DIR, COLLECTION, EMB_MODEL, CHROMA_DIR, MODEL_PATH, EMBEDDING_MODEL, TOP_K
 
 
 # ---------- Lecture SQLite ----------
-def fetch_docs_from_sqlite(db_path: Path) -> List[Document]:
+def fetch_docs_from_sqlite(db_path) -> List[Document]:
     """
     Charge les documents depuis SQLite et les convertit en objets Document (LangChain).
     Chaque Document conserve la source URL dans metadata (obligatoire pour citer la source).
     """
+    if isinstance(db_path, str):
+        db_path = Path(db_path)
+    
     if not db_path.exists():
         raise FileNotFoundError(
             f"Base SQLite introuvable: {db_path}. "
             "Lance d'abord scraper.py pour remplir la table documents."
         )
 
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(str(db_path))
     rows = conn.execute(
         "SELECT url, doc_type, COALESCE(title, ''), content FROM documents"
     ).fetchall()
@@ -88,7 +85,7 @@ def build_chroma_index(docs: List[Document]) -> int:
         encode_kwargs={"normalize_embeddings": True},
     )
 
-    # Chroma persistant (si déjà existant, il va ajouter — à gérer la stratégie )
+    # Chroma persistant
     vectordb = Chroma(
         collection_name=COLLECTION,
         persist_directory=PERSIST_DIR,
