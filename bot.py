@@ -69,11 +69,9 @@ Question:
 {question}
 
 Consignes:
-- Réponds uniquement avec les informations présentes dans le Contexte.
-- Si l'information n'est pas dans le Contexte, dis clairement que tu ne la trouves pas dans le manuel.
-- IMPORTANT: Identifie clairement chaque source utilisée en écrivant son URL complète.
-- Termine par une section "Sources:" listant les URLs utilisées dans ta réponse (format: "- URL_COMPLETE").
-- Ne rien inventer comme URL - utiliser uniquement les URLs fournis dans le Contexte.
+- Réponds uniquement avec les informations du Contexte.
+- Ne réponds pas si l'information n'est pas dans le Contexte.
+- N'invente pas d'URLs.
 
 Réponse:
 """
