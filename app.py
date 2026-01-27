@@ -1,17 +1,29 @@
 """
-Interface web Streamlit pour le ChatBot UQAC
-Design minimaliste et professionnel inspiré de Claude
+Interface web Streamlit pour le ChatBot UQAC avec gestion de conversations multiples
+Design minimaliste
 """
 
 import streamlit as st
+from datetime import datetime
 from bot import UQACBot
+from db import (
+    create_conversation, 
+    get_all_conversations, 
+    get_conversation_messages,
+    delete_conversation,
+    update_conversation_title,
+    init_db
+)
+
+# Initialisation de la base de données
+init_db()
 
 # Configuration de la page
 st.set_page_config(
     page_title="ChatBot UQAC",
     page_icon="🎓",
     layout="wide",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="expanded"
 )
 
 # Style CSS professionnel inspiré de Claude
@@ -150,17 +162,60 @@ st.markdown("""
         text-decoration: underline;
     }
     
-    /* Sidebar */
-    [data-testid="stSidebar"] {
-        background: white;
-        border-right: 1px solid #e5e7eb;
+    /* Sidebar - TOUJOURS VISIBLE ET FORCÉE */
+    section[data-testid="stSidebar"] {
+        background: white !important;
+        border-right: 1px solid #e5e7eb !important;
+        min-width: 300px !important;
+        max-width: 300px !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    
+    section[data-testid="stSidebar"] > div {
+        background: white !important;
+        width: 300px !important;
+    }
+    
+    /* Forcer l'affichage même si collapsed */
+    section[data-testid="stSidebar"][aria-expanded="false"] {
+        margin-left: 0 !important;
+        transform: translateX(0) !important;
+    }
+    
+    /* Cacher le bouton de collapse */
+    button[kind="header"] {
+        display: none !important;
+    }
+    
+    [data-testid="collapsedControl"] {
+        display: none !important;
     }
     
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
         color: #374151;
     }
     
-    /* Boutons */
+    /* Boutons dans sidebar - style liste de conversations */
+    section[data-testid="stSidebar"] .stButton button {
+        width: 100%;
+        text-align: left;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        font-weight: 400;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #374151;
+        transition: all 0.2s ease;
+    }
+    
+    section[data-testid="stSidebar"] .stButton button:hover {
+        background: #f3f4f6;
+        border-color: #e5e7eb;
+    }
+    
+    /* Boutons principaux */
     .stButton button {
         border-radius: 8px;
         font-weight: 500;
@@ -198,13 +253,18 @@ st.markdown("""
         font-weight: 600;
         color: #1f2937;
     }
+    
+    /* Conversation item active */
+    .conversation-active button {
+        background: #eff6ff !important;
+        border-color: #3b82f6 !important;
+        color: #1e40af !important;
+        font-weight: 500 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
 # Initialisation de la session state
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
 if "bot" not in st.session_state:
     with st.spinner("Chargement du modèle..."):
         try:
@@ -214,23 +274,96 @@ if "bot" not in st.session_state:
             st.session_state.bot_loaded = False
             st.session_state.error_message = str(e)
 
-# Sidebar minimaliste
+# Initialiser current_conversation_id s'il n'existe pas
+if "current_conversation_id" not in st.session_state:
+    # Charger les conversations existantes
+    conversations = get_all_conversations()
+    if conversations:
+        # Utiliser la conversation la plus récente
+        st.session_state.current_conversation_id = conversations[0][0]
+    else:
+        # Créer une première conversation
+        st.session_state.current_conversation_id = create_conversation("Première conversation")
+
+# Initialiser messages si nécessaire
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+# Fonction pour charger les messages d'une conversation
+def load_conversation_messages(conversation_id):
+    """Charge les messages depuis la base de données"""
+    messages = []
+    db_messages = get_conversation_messages(conversation_id)
+    for ts, user_q, bot_a in db_messages:
+        messages.append({"role": "user", "content": user_q})
+        messages.append({"role": "assistant", "content": bot_a, "sources": []})
+    return messages
+
+# Fonction pour créer une nouvelle conversation
+def new_conversation():
+    """Crée une nouvelle conversation et bascule dessus"""
+    title = f"Conversation {datetime.now().strftime('%d/%m %H:%M')}"
+    new_id = create_conversation(title)
+    st.session_state.current_conversation_id = new_id
+    st.session_state.messages = []
+
+# Sidebar avec liste des conversations
 with st.sidebar:
-    st.markdown("### ChatBot UQAC")
-    st.markdown("Assistant basé sur le Manuel de gestion")
-    st.markdown("---")
+    st.markdown("### 💬 Conversations")
     
-    if st.session_state.messages:
-        st.metric("Messages", len(st.session_state.messages))
-    
-    st.markdown("---")
-    
-    if st.button("Nouvelle conversation", use_container_width=True):
-        st.session_state.messages = []
+    # Bouton nouvelle conversation
+    if st.button("➕ Nouvelle conversation", use_container_width=True, key="new_conv"):
+        new_conversation()
         st.rerun()
     
     st.markdown("---")
-    st.caption("UQAC - 2026")
+    
+    # Liste des conversations
+    conversations = get_all_conversations()
+    
+    if conversations:
+        st.markdown("**Historique**")
+        
+        for conv_id, title, created_at, updated_at in conversations:
+            # Déterminer si c'est la conversation active
+            is_active = (conv_id == st.session_state.current_conversation_id)
+            
+            # Définir les emojis en dehors des f-strings
+            icon = "📍" if is_active else "💬"
+            display_title = f"{title[:30]}..." if len(title) > 30 else title
+            
+            col1, col2 = st.columns([4, 1])
+            
+            with col1:
+                # Bouton de conversation avec style conditionnel
+                button_key = f"conv_{conv_id}"
+                if st.button(
+                    f"{icon} {display_title}",
+                    key=button_key,
+                    use_container_width=True
+                ):
+                    if conv_id != st.session_state.current_conversation_id:
+                        st.session_state.current_conversation_id = conv_id
+                        st.session_state.messages = load_conversation_messages(conv_id)
+                        st.rerun()
+            
+            with col2:
+                # Bouton supprimer (sauf pour la conversation active s'il n'y en a qu'une)
+                if len(conversations) > 1:
+                    if st.button("🗑️", key=f"del_{conv_id}", help="Supprimer"):
+                        delete_conversation(conv_id)
+                        # Si on supprime la conversation active, basculer sur une autre
+                        if conv_id == st.session_state.current_conversation_id:
+                            remaining = [c for c in conversations if c[0] != conv_id]
+                            if remaining:
+                                st.session_state.current_conversation_id = remaining[0][0]
+                                st.session_state.messages = load_conversation_messages(remaining[0][0])
+                        st.rerun()
+    else:
+        st.info("Aucune conversation pour le moment")
+    
+    st.markdown("---")
+    st.caption("🎓 UQAC - 2026")
 
 # Header principal propre
 st.markdown("""
@@ -251,14 +384,18 @@ if not st.session_state.get("bot_loaded", False):
     """)
     st.stop()
 
+# Charger les messages de la conversation actuelle si vide
+if not st.session_state.messages:
+    st.session_state.messages = load_conversation_messages(st.session_state.current_conversation_id)
+
 # Affichage de l'historique des messages
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         
         # Afficher les sources si présentes
-        if "sources" in message and message["sources"]:
-            with st.expander("Sources"):
+        if message["role"] == "assistant" and "sources" in message and message["sources"]:
+            with st.expander("📚 Sources"):
                 for i, source in enumerate(message["sources"], 1):
                     if source != "inconnu":
                         st.markdown(f"**{i}.** [{source}]({source})")
@@ -281,15 +418,15 @@ if prompt := st.chat_input("Posez votre question sur le manuel de gestion..."):
     with st.chat_message("assistant"):
         with st.spinner("Recherche en cours..."):
             try:
-                # Appeler le bot
-                result = st.session_state.bot.answer(prompt)
+                # Appeler le bot avec l'ID de conversation
+                result = st.session_state.bot.answer(prompt, st.session_state.current_conversation_id)
                 
                 # Afficher la réponse
                 st.markdown(result["answer"])
                 
                 # Afficher les sources
                 if result["sources"]:
-                    with st.expander("Sources"):
+                    with st.expander("📚 Sources"):
                         for i, source in enumerate(result["sources"], 1):
                             if source != "inconnu":
                                 st.markdown(f"**{i}.** [{source}]({source})")

@@ -76,9 +76,9 @@ Consignes:
 Réponse:
 """
 
-    def answer(self, question: str) -> dict:
-        # 1) Charger mémoire récente
-        memory_turns = load_recent_memory(k=6)
+    def answer(self, question: str, conversation_id: int = None) -> dict:
+        # 1) Charger mémoire récente de la conversation spécifique
+        memory_turns = load_recent_memory(conversation_id, k=6) if conversation_id else []
 
         # 2) Récupération RAG
         docs = self.retrieve(question)
@@ -89,8 +89,9 @@ Réponse:
         # 4) Génération via LLM local
         response = self.llm.invoke(prompt).strip()
 
-        # 5) Sauvegarde mémoire
-        save_memory_turn(question, response)
+        # 5) Sauvegarde mémoire dans la conversation
+        if conversation_id:
+            save_memory_turn(question, response, conversation_id)
 
         # 6) Sources
         #sources = [doc.metadata.get("source", "inconnu") for doc in docs]
