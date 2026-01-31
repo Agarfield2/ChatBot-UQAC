@@ -56,10 +56,13 @@ def fetch_docs_from_sqlite(db_path) -> List[Document]:
             Document(
                 page_content=content,
                 metadata={
-                    "source_url": url,
-                    "doc_type": doc_type,
-                    "title": title,
-                },
+            "source": url,       # clé attendue par bot.py
+            "url": url,          # alias pratique
+            "source_url": url,   # rétro-compat si  l'utilisé ailleurs
+            "doc_type": doc_type,
+            "title": title,
+        },
+
             )
         )
 
@@ -96,7 +99,6 @@ def build_chroma_index(docs: List[Document]) -> int:
     vectordb.persist()
 
     return len(chunks)
-
 
 def main():
     docs = fetch_docs_from_sqlite(DB_PATH)

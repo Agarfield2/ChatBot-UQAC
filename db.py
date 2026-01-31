@@ -101,4 +101,5 @@ def load_recent_memory(k=6):
     """, (k,)).fetchall()
     conn.close()
     rows.reverse()
+
     return rows

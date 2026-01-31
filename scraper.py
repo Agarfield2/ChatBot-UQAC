@@ -13,7 +13,8 @@ from db import init_db, upsert_document, document_exist_same_hash
 
 # Page racine du Manuel de gestion (point de départ du crawl)
 BASE = "https://www.uqac.ca/mgestion/"
-ALLOWED_NETLOC = "www.uqac.ca"
+ALLOWED_NETLOCS = {"www.uqac.ca", "uqac.ca"}
+
 
 # User-Agent : utile pour identifier le bot côté serveur
 HEADERS = {"User-Agent": "UQAC-RAG-BOT/1.0"}
@@ -31,12 +32,15 @@ def norm(url: str) -> str:
     return urllib.parse.urlunparse((p.scheme, p.netloc, p.path, p.params, p.query, ""))
 
 
-def is_allowed(url: str) -> bool:
-    """
-    Filtre de domaine + chemin : on garde uniquement le site uqac.ca/mgestion/...
-    """
+def is_allowed_html(url: str) -> bool:
+    """HTML : uniquement le manuel /mgestion/"""
     p = urllib.parse.urlparse(url)
-    return p.netloc == ALLOWED_NETLOC and p.path.startswith("/mgestion/")
+    return p.netloc in ALLOWED_NETLOCS and p.path.startswith("/mgestion/")
+
+def is_allowed_pdf(url: str) -> bool:
+    """PDF : on autorise uniquement sur uqac.ca (certains PDF peuvent être hors /mgestion/)"""
+    p = urllib.parse.urlparse(url)
+    return p.netloc in ALLOWED_NETLOCS and is_pdf_url(url)
 
 
 def is_pdf_url(url: str) -> bool:
@@ -105,11 +109,12 @@ def get_links_from_html(html: bytes, current_url: str):
 
         u = norm(urllib.parse.urljoin(current_url, href))
 
-        if is_allowed(u) or is_pdf_url(u):
+        if is_allowed_html(u) or is_allowed_pdf(u):
             yield u
 
 
-def crawl_and_store(start_url=BASE, max_urls=500): # Faible nombre d'url pour le test du scraping
+
+def crawl_and_store(start_url=BASE, max_urls=300): # Faible nombre d'url pour le test du scraping
     """
     Crawl BFS à partir de start_url, extrait HTML/PDF, et persiste dans SQLite.
     - HTML: stocke title + body (entry-header / entry-content)
@@ -168,9 +173,10 @@ def crawl_and_store(start_url=BASE, max_urls=500): # Faible nombre d'url pour le
 
             time.sleep(SLEEP_SEC)
 
-        except Exception:
-            # Pour debug, on log l'URL + l'exception
+        except Exception as e:
+            print(f"[WARN] {url} -> {e}")
             continue
+
 
     print(f"Documents stockés/MAJ : {stored} | URLs vues : {len(seen)}")
 
@@ -179,5 +185,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 
