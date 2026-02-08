@@ -185,4 +185,3 @@ models/
 *.db
 *.db-journal
 chroma_db/
-uqac.db
