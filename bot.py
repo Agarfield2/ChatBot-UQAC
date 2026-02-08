@@ -33,7 +33,7 @@ class UQACBot:
     
         self.llm = GPT4All(
             model=MODEL_PATH,
-            max_tokens=1024,
+            max_tokens=8192,
             temp=0.2,
             backend="llama-cuda"  # garde seulement le backend
         )

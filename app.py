@@ -4,7 +4,7 @@ import streamlit as st
 from bot import UQACBot
 
 st.set_page_config(page_title="ChatBot-UQAC", layout="wide")
-st.title("ChatBot-UQAC (RAG) — Manuel de gestion")
+st.title("ChatBot-UQAC - Manuel de gestion")
 
 @st.cache_resource
 def load_bot():
