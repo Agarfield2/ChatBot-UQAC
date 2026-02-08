@@ -77,8 +77,8 @@ def build_chroma_index(docs: List[Document]) -> int:
     """
     # Chunking: adapter selon le modèle et la taille moyenne des textes
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1100,     # taille de chunk (caractères)
-        chunk_overlap=150,   # recouvrement pour conserver le contexte
+        chunk_size=800,      # taille de chunk (caractères) réduit pour respecter contexte LLaMA
+        chunk_overlap=100,   # recouvrement pour conserver le contexte
     )
     chunks = splitter.split_documents(docs)
 
@@ -95,7 +95,12 @@ def build_chroma_index(docs: List[Document]) -> int:
         embedding_function=embeddings,
     )
 
-    vectordb.add_documents(chunks)
+    # Ajouter les chunks par batches pour respecter la limite de ChromaDB
+    batch_size = 5000
+    for i in range(0, len(chunks), batch_size):
+        batch = chunks[i:i + batch_size]
+        vectordb.add_documents(batch)
+    
     vectordb.persist()
 
     return len(chunks)

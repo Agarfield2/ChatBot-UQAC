@@ -1,3 +1,4 @@
+import os
 import time
 import hashlib
 import tempfile
@@ -18,7 +19,7 @@ ALLOWED_NETLOCS = {"www.uqac.ca", "uqac.ca"}
 
 # User-Agent : utile pour identifier le bot côté serveur
 HEADERS = {"User-Agent": "UQAC-RAG-BOT/1.0"}
-SLEEP_SEC = 0.7  # politeness delay (évite de surcharger le site)
+SLEEP_SEC = 0.7  # politesse delais
 
 
 def norm(url: str) -> str:
@@ -74,11 +75,17 @@ def extract_pdf_text_from_bytes(pdf_bytes: bytes):
     Télécharge temporairement le PDF (tempfile) puis extrait le texte page par page.
     Retour : liste [(page_no, texte), ...]
     """
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=True) as tmp:
+    # Valide que le contenu est un vrai PDF (commence par %PDF)
+    if not pdf_bytes.startswith(b"%PDF"):
+        return []
+    
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
         tmp.write(pdf_bytes)
         tmp.flush()
-
-        reader = PdfReader(tmp.name)
+        tmp_path = tmp.name
+    
+    try:
+        reader = PdfReader(tmp_path)
         pages_text = []
 
         for i, page in enumerate(reader.pages):
@@ -87,6 +94,8 @@ def extract_pdf_text_from_bytes(pdf_bytes: bytes):
                 pages_text.append((i, t))
 
         return pages_text
+    finally:
+        os.unlink(tmp_path)
 
 
 def get_links_from_html(html: bytes, current_url: str):
@@ -114,7 +123,7 @@ def get_links_from_html(html: bytes, current_url: str):
 
 
 
-def crawl_and_store(start_url=BASE, max_urls=300): # Faible nombre d'url pour le test du scraping
+def crawl_and_store(start_url=BASE, max_urls=600):
     """
     Crawl BFS à partir de start_url, extrait HTML/PDF, et persiste dans SQLite.
     - HTML: stocke title + body (entry-header / entry-content)
