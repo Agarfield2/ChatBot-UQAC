@@ -7,16 +7,19 @@ from langchain_community.llms import GPT4All
 
 from config import CHROMA_DIR, MODEL_PATH, EMBEDDING_MODEL, TOP_K, COLLECTION
 from prompts import SYSTEM_PROMPT
-from db import load_recent_memory, save_memory_turn
+from db import load_recent_memory, save_memory_turn, create_conversation
 
 
 def extract_mgestion_sources(docs: List[Document]) -> List[str]:
-    """Extrait et dédoublonne uniquement les sources provenant du Manuel de gestion (/mgestion/)."""
+    """Extrait et dédoublonne uniquement les sources provenant du Manuel de gestion (/mgestion/ ou manuel-gestion)."""
     sources = []
     for d in docs:
         s = d.metadata.get("source_url") or d.metadata.get("source") or d.metadata.get("url") or ""
-        if s.startswith("https://www.uqac.ca/mgestion/"):
+        
+        # Accepter les URLs du Manuel de gestion (HTML et PDF)
+        if s and ("uqac.ca/mgestion/" in s or "manuel-gestion" in s):
             sources.append(s)
+    
     return list(dict.fromkeys(sources))  # dédoublonnage
 
 
@@ -76,14 +79,14 @@ Règles :
 RÉPONDS ICI :
 """
 
-    def answer(self, question: str) -> dict:
-        memory_turns = load_recent_memory(k=6)
+    def answer(self, question: str, session_id: str) -> dict:
+        memory_turns = load_recent_memory(session_id, k=6)
         docs = self.retrieve(question)
         prompt = self.build_prompt(question, docs, memory_turns)
 
         response = self.llm.invoke(prompt).strip()
 
-        save_memory_turn(question, response)
+        save_memory_turn(session_id, question, response)
 
         # Sources contrôlées par le code, filtrées /mgestion/
         sources = extract_mgestion_sources(docs)
@@ -95,13 +98,17 @@ RÉPONDS ICI :
 
 if __name__ == "__main__":
     bot = UQACBot()
+    
+    # Créer une nouvelle session de test
+    session_id = create_conversation("Test CLI")
+    print(f"Session créée: {session_id}\n")
 
     while True:
         q = input("Vous : ")
         if q.lower() in {"exit", "quit"}:
             break
 
-        result = bot.answer(q)
+        result = bot.answer(q, session_id)
 
         print("\nAssistant :")
         print(result["answer"])

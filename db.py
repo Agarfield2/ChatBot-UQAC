@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
+import uuid
 
 DB_PATH = Path("uqac.db")
 
@@ -37,11 +38,22 @@ def init_db():
     """)
 
     cur.execute("""
+    CREATE TABLE IF NOT EXISTS conversations (
+        session_id TEXT PRIMARY KEY,
+        title TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
     CREATE TABLE IF NOT EXISTS memory_turns (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL,
         ts TEXT NOT NULL,
         user_q TEXT NOT NULL,
-        bot_a TEXT NOT NULL
+        bot_a TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES conversations(session_id)
     )
     """)
     conn.commit()
@@ -82,24 +94,111 @@ def document_exist_same_hash(url, content_hash):
     return row is not None and row[0] == content_hash
 
 
-def save_memory_turn(user_q, bot_a):
+# ===== Gestion des conversations =====
+
+def create_conversation(title=None):
+    """Crée une nouvelle conversation et retourne son session_id"""
+    session_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    if title is None:
+        title = f"Conversation {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    
     conn = get_conn()
     conn.execute(
-        "INSERT INTO memory_turns(ts, user_q, bot_a) VALUES (?, ?, ?)",
-        (datetime.now(timezone.utc).isoformat(), user_q, bot_a)
+        "INSERT INTO conversations(session_id, title, created_at, updated_at) VALUES (?, ?, ?, ?)",
+        (session_id, title, now, now)
+    )
+    conn.commit()
+    conn.close()
+    return session_id
+
+def list_conversations():
+    """Liste toutes les conversations triées par date de mise à jour"""
+    conn = get_conn()
+    rows = conn.execute("""
+        SELECT session_id, title, created_at, updated_at
+        FROM conversations
+        ORDER BY updated_at DESC
+    """).fetchall()
+    conn.close()
+    return rows
+
+def update_conversation_timestamp(session_id):
+    """Met à jour le timestamp d'une conversation"""
+    conn = get_conn()
+    conn.execute(
+        "UPDATE conversations SET updated_at = ? WHERE session_id = ?",
+        (datetime.now(timezone.utc).isoformat(), session_id)
     )
     conn.commit()
     conn.close()
 
-def load_recent_memory(k=6):
+def delete_conversation(session_id):
+    """Supprime une conversation et tous ses messages"""
+    conn = get_conn()
+    conn.execute("DELETE FROM memory_turns WHERE session_id = ?", (session_id,))
+    conn.execute("DELETE FROM conversations WHERE session_id = ?", (session_id,))
+    conn.commit()
+    conn.close()
+
+def get_conversation_title(session_id):
+    """Récupère le titre d'une conversation"""
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT title FROM conversations WHERE session_id = ?",
+        (session_id,)
+    ).fetchone()
+    conn.close()
+    return row[0] if row else None
+
+def update_conversation_title(session_id, title):
+    """Met à jour le titre d'une conversation"""
+    conn = get_conn()
+    conn.execute(
+        "UPDATE conversations SET title = ?, updated_at = ? WHERE session_id = ?",
+        (title, datetime.now(timezone.utc).isoformat(), session_id)
+    )
+    conn.commit()
+    conn.close()
+
+# ===== Gestion de la mémoire conversationnelle =====
+
+def save_memory_turn(session_id, user_q, bot_a):
+    """Sauvegarde un tour de conversation"""
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO memory_turns(session_id, ts, user_q, bot_a) VALUES (?, ?, ?, ?)",
+        (session_id, datetime.now(timezone.utc).isoformat(), user_q, bot_a)
+    )
+    conn.commit()
+    conn.close()
+    
+    # Met à jour le timestamp de la conversation
+    update_conversation_timestamp(session_id)
+
+def load_recent_memory(session_id, k=6):
+    """Charge les k derniers tours d'une conversation spécifique"""
     conn = get_conn()
     rows = conn.execute("""
         SELECT user_q, bot_a
         FROM memory_turns
+        WHERE session_id = ?
         ORDER BY id DESC
         LIMIT ?
-    """, (k,)).fetchall()
+    """, (session_id, k)).fetchall()
     conn.close()
     rows.reverse()
+    return rows
 
+def load_full_conversation(session_id):
+    """Charge tous les messages d'une conversation"""
+    conn = get_conn()
+    rows = conn.execute("""
+        SELECT user_q, bot_a
+        FROM memory_turns
+        WHERE session_id = ?
+        ORDER BY id ASC
+    """, (session_id,)).fetchall()
+    conn.close()
     return rows
